@@ -4,7 +4,7 @@
 var M = Motor, D = Datos, G = Guardado, $ = function (s, r) { return (r || document).querySelector(s); };
 var app = $("#app"), dlg = $("#dlg");
 var DS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"], MS = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-var FAM = { todas:"Todos", full:"Full body", bloques:"En bloques", sector:"Por sectores" };
+var FAM = { todas:"Todos", full:"Full body", bloques:"Combinada", sector:"Por sectores" };
 var SECTORES = ["pecho","espalda","hombros","brazos","piernas","gluteos","abdomen"];
 
 var ui = { v:"hoy", dia:null, sem:null, ses:null, ej:null, plan:null, pd:0, met:"peso", grupo:"", txt:"",
@@ -57,7 +57,7 @@ function adaptar(items, equipo) {
   });
   return { items:out, cambios:cambios };
 }
-function rango(it) { return it.s + " × " + it.min + "–" + it.max + (M.ej(it.ex).u === "seg" ? " s" : ""); }
+function rango(it) { return pl(it.s, "serie", "series") + (it.min === it.max ? " de " + it.min : " de " + it.min + " a " + it.max) + (M.ej(it.ex).u === "seg" ? " s" : ""); }
 function lista(sets, e) {
   var mismo = sets.every(function (s) { return (s.p || 0) === (sets[0].p || 0); }), seg = e.u === "seg";
   if (seg) return sets.map(function (s) { return s.r; }).join(" / ") + " s";
@@ -124,7 +124,7 @@ function vHoy() {
       '<p>Elegí qué buscás y la app te propone rutinas. Después te dice cuánto levantar en cada serie.</p>' + barraSVG(100) +
       '<div class="op">' + Object.keys(D.OBJETIVOS).map(function (o) { return '<button data-a="objetivo" data-x="' + o + '">' + D.OBJETIVOS[o].n + '</button>'; }).join("") + '</div>') +
       '<div class="in">' + (cur ? '<section><h2>Entrenamiento abierto</h2>' + boton("seguir", "Seguir con " + esc(cur.nombre), "b gr") + '</section>' : "") +
-      '<section><h2>Tu Torso y Pierna</h2><p class="sub">La rutina de cuatro días que ya tenías armada, con los mismos ejercicios y rangos.</p>' + diasHTML(M.propia()) + boton("propia", "Usar esta rutina", "b gr") + '</section>' + (INS ? INS.html() + respaldo() : "") + '</div>';
+      '<section><h2>Tu rutina de 4 días</h2><p class="sub">La que ya tenías armada, con los mismos ejercicios y repeticiones.</p>' + diasHTML(M.propia()) + boton("propia", "Usar esta rutina", "b gr") + '</section>' + (INS ? INS.html() + respaldo() : "") + '</div>';
   }
   var i = diaQueToca(p), base = p.dias[i], ad = adaptar(base.items, M.equipoDe(p.dias)), aj0 = ajustes();
   var d = { n:base.n, items:aj0.adaptar ? ad.items : base.items }, guias = d.items.map(function (it) { return guiaDe(it); });
@@ -136,15 +136,15 @@ function vHoy() {
   var fechas = {}; S.forEach(function (s) { fechas[s.fecha] = 1; });
   var html = campo(saludo, d.n,
     '<p>' + pl(d.items.length, "ejercicio", "ejercicios") + ', unos ' + M.minutos(desc ? d.items.map(mitad) : d.items) + ' minutos. ' + esc(p.n) + '.</p>' +
-    (it ? (esBarra ? barraSVG(c.peso || 20) : mancuernaSVG()) + '<div class="carga"><span>' + esc(e.n) + '<br>' + (esBarra ? porLado(c.peso || 20) : rango(it)) + '</span><b>' + (c.peso != null ? M.kg(c.peso, e) : "A calibrar") + '</b></div>' : "") +
+    (it ? (esBarra ? barraSVG(c.peso || 20) : mancuernaSVG()) + '<div class="carga"><span>' + esc(e.n) + '<br>' + (esBarra ? porLado(c.peso || 20) : rango(it)) + '</span><b>' + (c.peso != null ? M.kg(c.peso, e) : "Buscá tu peso") + '</b></div>' : "") +
     (cur ? boton("seguir", "Seguir con " + esc(cur.nombre), "b gr") : boton("empezar", desc ? "Empezar liviano" : "Empezar", "b gr")) +
     '<div class="op" style="margin-top:12px">' + p.dias.map(function (x, j) { return '<button data-a="dia" data-x="' + j + '" aria-pressed="' + (i === j) + '">' + esc(x.n) + '</button>'; }).join("") + '</div>');
   html += '<div class="in"><section><h2>' + hechasSem + ' de ' + pl(p.dias.length, "sesión", "sesiones") + ' esta semana</h2><ul class="sem">' +
     ["L","M","M","J","V","S","D"].map(function (n, j) { var f = M.sumar(L, j); return '<li class="' + (fechas[f] ? "ok " : "") + (f === hoy() ? "hoy" : "") + '">' + n + '<i>' + M.fecha(f).getDate() + '</i></li>'; }).join("") + '</ul>';
-  if (desc) html += '<div class="vac"><h3>Semana de descarga</h3><p class="sub">Mismo peso, la mitad de las series. No cuenta para subir ni bajar.</p>' + boton("descarga", "Volver a la semana normal", "l") + '</div>';
-  else if (seg >= 6) html += '<div class="vac"><h3>Llevás ' + seg + ' semanas seguidas</h3><p class="sub">Conviene una semana de descarga: mismo peso, la mitad de las series.</p>' + boton("descarga", "Hacer descarga esta semana", "l") + '</div>';
+  if (desc) html += '<div class="vac"><h3>Semana liviana</h3><p class="sub">Mismo peso, la mitad de las series. No cuenta para subir ni bajar.</p>' + boton("descarga", "Volver a la semana normal", "l") + '</div>';
+  else if (seg >= 6) html += '<div class="vac"><h3>Llevás ' + seg + ' semanas seguidas</h3><p class="sub">Para recuperarte, conviene una semana liviana: mismo peso, la mitad de las series.</p>' + boton("descarga", "Hacer esta semana liviana", "l") + '</div>';
   html += '</section>' + seccionMolestias(ad, aj0.adaptar) + '<section><h2>Cuánto te toca</h2><ul class="lista">' + d.items.map(function (it, j) {
-    var g = guias[j], e = M.ej(it.ex), v = e.u === "seg" ? g.sets[0].r + " s" : g.peso != null ? M.kg(g.peso, e) : "A calibrar";
+    var g = guias[j], e = M.ej(it.ex), v = e.u === "seg" ? g.sets[0].r + " s" : g.peso != null ? M.kg(g.peso, e) : "Buscá tu peso";
     return '<li><button class="r" data-a="verEj" data-x="' + esc(it.ex) + '"><b>' + esc(e.n) + '</b><span class="v">' + v + '</span><small>' + rango(it) + '</small><small class="v ' + g.tipo + '">' + FLE[g.tipo] + ' ' + g.tag + '</small></button></li>';
   }).join("") + '</ul></section><section><h2>Entrenar un sector suelto</h2><p class="sub">Para un día extra. No mueve el orden de tu rutina.</p><div class="op" style="margin-top:12px">' +
     SECTORES.map(function (s) { return '<button data-a="sector" data-x="' + s + '">' + D.DIAS[s].n + '</button>'; }).join("") + '</div></section>' + (INS ? INS.html() : "") + '</div>';
@@ -209,12 +209,12 @@ function sobraron(sets) { var m = M.esfuerzo(sets); return m == null ? "" : ", t
 function tarjeta(ses, i) {
   var it = ses.items[i], e = M.ej(it.ex), g = guiaDe(it, ses), h = M.historial(sesiones(), it.ex, { sin:ses.id, antes:ses.fecha })[0], conP = lleva(it);
   var pesoAhora = conP ? pesoPara(it, 0, g) : null;
-  return '<article class="ej" id="ej-' + i + '"><div class="fila entre"><h3>' + esc(e.n) + '</h3><span class="sub">' + rango(it) + (it.rir ? ', RIR ' + esc(it.rir) : "") + '</span></div>' +
+  return '<article class="ej" id="ej-' + i + '"><div class="fila entre"><h3>' + esc(e.n) + '</h3><span class="sub">' + rango(it) + (it.rir ? ', que te sobren ' + esc(String(it.rir).replace("–", " o ")) : "") + '</span></div>' +
     '<div class="cons"><b class="' + g.tipo + '">' + FLE[g.tipo] + ' ' + g.tag + '</b>' + esc(g.txt) + '</div>' +
     '<p class="sub">' + (h ? 'La vez pasada (' + corta(h.fecha) + '): ' + lista(h.sets, e) + sobraron(h.sets) : 'Todavía no lo hiciste.') + '</p>' + avisoMolestia(ses, i) +
     (e.barra ? '<p class="sub" data-lado="' + i + '">' + porLado(pesoAhora) + '</p>' : "") +
     (M.calentamiento(e, 0, ses.items.slice(0, i)) ? '<div class="calc" id="cal-' + i + '">' + calHTML(ses, i, g) + '</div>' : "") +
-    '<div class="set cab"><span></span><span>' + (conP ? (e.u ? "Lastre (kg)" : "Peso (kg)") : "") + '</span><span>' + (conP ? "Repeticiones" : "Segundos") + '</span><span>Hecha</span></div>' +
+    '<div class="set cab"><span></span><span>' + (conP ? (e.u ? "Peso extra (kg)" : "Peso (kg)") : "") + '</span><span>' + (conP ? "Repeticiones" : "Segundos") + '</span><span>Hecha</span></div>' +
     it.sets.map(function (s, j) {
       var ob = g.sets[Math.min(j, g.sets.length - 1)] || { r:it.min }, pp = pesoPara(it, j, g), n = 'Serie ' + (j + 1) + ', ';
       return '<div class="set' + (valida(it, s) ? " ok" : "") + '">' + (conP ? '<button class="num" data-a="numSerie" data-e="' + i + '" data-j="' + j + '" aria-label="' + n + 'anotar cuántas más podías">' + (j + 1) + '<small id="e-' + i + '-' + j + '">' + (s.e == null ? "" : "+" + esc(s.e)) + '</small></button>' : '<span class="num">' + (j + 1) + '</span>') +
@@ -243,7 +243,7 @@ function vSesion() {
   if (!ses) { ui.v = "hoy"; return vHoy(); }
   return '<div class="fijo"><div class="in" id="cab">' + cabSesion(ses) + '</div></div><div class="in"><section>' +
     '<div class="fila entre"><label class="fila" for="s-fecha">Fecha <input id="s-fecha" data-i="fecha" type="date" max="' + hoy() + '" value="' + esc(ses.fecha) + '" style="width:auto"></label>' + (ses.fin ? "" : boton("salir", "Volver al inicio", "l")) + '</div>' +
-    (ses.descarga ? '<div class="vac">Sesión de descarga: mismo peso y la mitad de las series.</div>' : "") +
+    (ses.descarga ? '<div class="vac">Sesión liviana: mismo peso y la mitad de las series.</div>' : "") +
     '</section><div id="ejs">' + ses.items.map(function (_, i) { return tarjeta(ses, i); }).join("") + '</div>' +
     '<section>' + boton("sumarEj", "Agregar ejercicio", "b s gr") + '<label for="s-nota" style="display:block;margin:18px 0 6px;font-weight:700">Notas</label><textarea id="s-nota" data-i="nota" rows="2" placeholder="Cómo te sentiste, molestias, lo que quieras recordar">' + esc(ses.nota) + '</textarea>' +
     '<div style="margin-top:18px">' + boton("terminar", ses.fin ? "Listo" : "Terminar entrenamiento", "b gr") + '</div>' + boton("borrarSes", ses.fin ? "Borrar esta sesión" : "Descartar", "l rojo") + '</section></div>';
@@ -257,12 +257,12 @@ function vResumen() {
   ses.items.forEach(function (it) { var h = M.hechas(it.sets, M.ej(it.ex)); n += h.length; if (lleva(it)) k += M.kilos(h); });
   var hechos = ses.items.filter(function (it) { return M.hechas(it.sets, M.ej(it.ex)).length; });
   return campo(may(larga(ses.fecha)), rec.length ? pl(rec.length, "récord", "récords") + " en " + ses.nombre : "Terminaste " + ses.nombre,
-    '<dl class="nums"><div><dt>Series</dt><dd>' + n + '</dd></div><div><dt>Ejercicios</dt><dd>' + hechos.length + '</dd></div><div><dt>Kilos movidos</dt><dd>' + miles(k) + '</dd></div></dl>') +
+    '<dl class="nums"><div><dt>Series</dt><dd>' + n + '</dd></div><div><dt>Ejercicios</dt><dd>' + hechos.length + '</dd></div><div><dt>Kilos en total</dt><dd>' + miles(k) + '</dd></div></dl>') +
     '<div class="in">' + (rec.length ? '<section><h2>Récords de peso</h2><ul class="lista">' + rec.map(function (r) { return '<li><div class="r"><b>' + esc(M.ej(r.ex).n) + '</b><span class="v sube">▲ ' + M.kg(r.p, M.ej(r.ex)) + '</span></div></li>'; }).join("") + '</ul></section>' : "") +
     '<section><h2>La próxima vez</h2><ul class="lista">' + hechos.map(function (it) {
       var plano = copia(it), e = M.ej(it.ex); if (ses.descarga) plano.s = it.s * 2;
       var g = M.consejo(plano, M.historial(S, it.ex), hoy());
-      return '<li><div class="r"><b>' + esc(e.n) + '</b><span class="v">' + (e.u === "seg" ? g.sets[0].r + " s" : g.peso != null ? M.kg(g.peso, e) : "A calibrar") + '</span><small>' + lista(M.hechas(it.sets, e), e) + '</small><small class="v ' + g.tipo + '">' + FLE[g.tipo] + ' ' + g.tag + '</small></div></li>';
+      return '<li><div class="r"><b>' + esc(e.n) + '</b><span class="v">' + (e.u === "seg" ? g.sets[0].r + " s" : g.peso != null ? M.kg(g.peso, e) : "Buscá tu peso") + '</span><small>' + lista(M.hechas(it.sets, e), e) + '</small><small class="v ' + g.tipo + '">' + FLE[g.tipo] + ' ' + g.tag + '</small></div></li>';
     }).join("") + '</ul></section><section>' + boton("ir", "Ver mi progreso", "b gr", ' data-x="progreso"') + '</section></div>';
 }
 
@@ -287,7 +287,7 @@ function vRutinas() {
     }).join("") + '</section>';
   h += '<section><h2>Otras rutinas guardadas</h2>' + (otros.length ? "" : '<p class="sub">Cuando cambies de rutina, la anterior queda acá.</p>') + otros.map(function (x) {
     return '<article class="rut"><h3>' + esc(x.n) + '</h3><p class="sub">' + (D.OBJETIVOS[x.objetivo] || {}).n + ', ' + pl(x.dias.length, "día", "días") + '</p>' + diasHTML(x) + '<div class="fila">' + boton("activar", "Usar", "b s", ' data-x="' + esc(x.id) + '"') + boton("borrarPlan", "Borrar", "l rojo", ' data-x="' + esc(x.id) + '"') + '</div></article>';
-  }).join("") + (G.lista("plan").some(function (x) { return x.origen === "propia"; }) ? "" : '<article class="rut"><h3>Tu Torso y Pierna</h3><p class="sub">La que ya tenías armada, de cuatro días.</p>' + diasHTML(M.propia()) + boton("propia", "Usar esta rutina", "b s") + '</article>') + '</section></div>';
+  }).join("") + (G.lista("plan").some(function (x) { return x.origen === "propia"; }) ? "" : '<article class="rut"><h3>Tu rutina de 4 días</h3><p class="sub">La que ya tenías armada.</p>' + diasHTML(M.propia()) + boton("propia", "Usar esta rutina", "b s") + '</article>') + '</section></div>';
   return h;
 }
 
@@ -319,11 +319,11 @@ function vProgreso() {
   var k = ui.sem && ui.sem <= L ? ui.sem : (sem[L] ? L : ks[ks.length - 1]), w = sem[k], prev = M.sumar(k, -7), a = sem[prev], C = M.compararSemana(sem, k);
   var n = { 1:0, 0:0, "-1":0 }, comp = C.filter(function (c) { return c.d != null; });
   comp.forEach(function (c) { n[c.d]++; });
-  var titulo = !w ? "Semana sin entrenar" : w.descarga && !C.length ? "Semana de descarga" : !comp.length ? "Tu punto de partida" : n[1] ? "Subiste en " + n[1] + " de " + pl(comp.length, "ejercicio", "ejercicios") : n["-1"] ? "Bajaste en " + n["-1"] + " de " + pl(comp.length, "ejercicio", "ejercicios") : "Mantuviste todo";
+  var titulo = !w ? "Semana sin entrenar" : w.descarga && !C.length ? "Semana liviana" : !comp.length ? "Tu punto de partida" : n[1] ? "Subiste en " + n[1] + " de " + pl(comp.length, "ejercicio", "ejercicios") : n["-1"] ? "Bajaste en " + n["-1"] + " de " + pl(comp.length, "ejercicio", "ejercicios") : "Mantuviste todo";
   var barra = comp.length ? '<div class="prop" aria-hidden="true">' + [[1,"#0a7537"],[0,"#00000040"],[-1,"#c01f2d"]].map(function (x) { return n[x[0]] ? '<i style="flex:' + n[x[0]] + ';background:' + x[1] + '"></i>' : ""; }).join("") + '</div><p class="ley"><span><i style="background:#0a7537"></i>▲ Subieron ' + n[1] + '</span><span><i style="background:#00000040"></i>= Igual ' + n[0] + '</span><span><i style="background:#c01f2d"></i>▼ Bajaron ' + n["-1"] + '</span></p>' : "";
   var h = '<div class="campo"><div class="in">' + top_("Progreso") + '<div class="fila entre" style="margin-bottom:8px">' + boton("sem", "‹ Anterior", "l", ' data-x="' + prev + '"' + (prev < ks[0] ? " disabled hidden" : "")) + '<b>' + (k === L ? "Esta semana" : corta(k) + " al " + corta(M.sumar(k, 6))) + '</b>' + boton("sem", "Siguiente ›", "l", ' data-x="' + M.sumar(k, 7) + '"' + (k >= L ? " disabled hidden" : "")) + '</div><h1>' + titulo + '</h1>' + barra + '</div></div><div class="in">';
   if (w) {
-    h += '<section><h2>' + (k === L ? "Lo que va de la semana" : "La semana") + '</h2>' + (a && k !== L ? '<p class="sub">Comparada con la del ' + corta(prev) + ' al ' + corta(M.sumar(prev, 6)) + '.</p>' : "") + '<dl class="nums"><div><dt>Sesiones</dt><dd>' + w.ses + '</dd>' + delta(w.ses, a && a.ses, 0, k === L) + '</div><div><dt>Series</dt><dd>' + w.series + '</dd>' + delta(w.series, a && a.series, 0, k === L) + '</div><div><dt>Kilos movidos</dt><dd>' + miles(w.kilos) + '</dd>' + delta(w.kilos, a && a.kilos, miles, k === L) + '</div></dl></section>';
+    h += '<section><h2>' + (k === L ? "Lo que va de la semana" : "La semana") + '</h2>' + (a && k !== L ? '<p class="sub">Comparada con la del ' + corta(prev) + ' al ' + corta(M.sumar(prev, 6)) + '.</p>' : "") + '<dl class="nums"><div><dt>Sesiones</dt><dd>' + w.ses + '</dd>' + delta(w.ses, a && a.ses, 0, k === L) + '</div><div><dt>Series</dt><dd>' + w.series + '</dd>' + delta(w.series, a && a.series, 0, k === L) + '</div><div><dt>Kilos en total</dt><dd>' + miles(w.kilos) + '</dd>' + delta(w.kilos, a && a.kilos, miles, k === L) + '</div></dl></section>';
     C.sort(function (x, y) { return (y.d == null ? -2 : y.d) - (x.d == null ? -2 : x.d); });
     h += '<section><h2>Ejercicio por ejercicio</h2><p class="sub">Contra la última semana en que hiciste cada uno. Tocá uno para ver su curva.</p><ul class="lista">' + C.map(function (c) {
       var e = M.ej(c.ex), cl = c.d > 0 ? "sube" : c.d < 0 ? "baja" : "", f = c.d == null ? "" : c.d > 0 ? "▲ " : c.d < 0 ? "▼ " : "= ";
@@ -331,9 +331,9 @@ function vProgreso() {
     }).join("") + '</ul></section>';
     h += '<section><h2>Series por músculo</h2><p class="sub" style="margin-bottom:10px">La franja marca de 10 a 20 series por semana, lo que suele rendir para ganar músculo. Los músculos que ayudan suman media serie.</p>' + musculos(w.grupos) + '</section>';
   }
-  h += '<section><h2>Kilos movidos por semana</h2><div class="graf" id="g-kilos"></div></section>' + pesoCorporal(pesos);
+  h += '<section><h2>Kilos levantados por semana</h2><p class="sub">La suma de peso por repeticiones de todas las series.</p><div class="graf" id="g-kilos"></div></section>' + pesoCorporal(pesos);
   h += '<section><h2>Sesiones anteriores</h2><ul class="lista">' + S.slice(0, ui.todas ? 999 : 12).map(function (s) {
-    return '<li><button class="r" data-a="abrirSes" data-x="' + esc(s.id) + '"><b>' + esc(s.nombre) + '</b><span class="v">' + pl(avance(s).h, "serie", "series") + '</span><small>' + may(larga(s.fecha)) + (s.descarga ? ", descarga" : "") + (s.mol && s.mol.length ? ", molestia: " + esc(zonas(s.mol.filter(function (z) { return D.ZONAS[z]; }))) : "") + (s.nota ? "<br>" + esc(s.nota) : "") + '</small></button></li>';
+    return '<li><button class="r" data-a="abrirSes" data-x="' + esc(s.id) + '"><b>' + esc(s.nombre) + '</b><span class="v">' + pl(avance(s).h, "serie", "series") + '</span><small>' + may(larga(s.fecha)) + (s.descarga ? ", semana liviana" : "") + (s.mol && s.mol.length ? ", molestia: " + esc(zonas(s.mol.filter(function (z) { return D.ZONAS[z]; }))) : "") + (s.nota ? "<br>" + esc(s.nota) : "") + '</small></button></li>';
   }).join("") + '</ul>' + (S.length > 12 && !ui.todas ? boton("todas", "Ver las " + S.length, "l") : "") + '</section>' + respaldo() + '</div>';
   return h;
 }
@@ -356,7 +356,7 @@ function respaldo() {
 
 /* ---------- UN EJERCICIO ---------- */
 function tecnica(e) {
-  return '<dl class="tec"><dt>Trabaja</dt><dd>' + D.GRUPOS[e.g] + (e.sec && e.sec.length ? ', con ayuda de ' + e.sec.map(function (g) { return D.GRUPOS[g].toLowerCase(); }).join(" y ") : "") + '</dd>' + (e.co ? '<dt>Cómo se hace</dt><dd>' + esc(e.co) + '</dd>' : "") + (e.er ? '<dt>Error común</dt><dd>' + esc(e.er) + '</dd>' : "") + '</dl><a class="l" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(e.n + " técnica correcta") + '">Ver videos de técnica</a>';
+  return '<dl class="tec">' + (e.tec ? '<dt>También se llama</dt><dd>' + esc(e.tec) + '</dd>' : "") + '<dt>Trabaja</dt><dd>' + D.GRUPOS[e.g] + (e.sec && e.sec.length ? ', con ayuda de ' + e.sec.map(function (g) { return D.GRUPOS[g].toLowerCase(); }).join(" y ") : "") + '</dd>' + (e.co ? '<dt>Cómo se hace</dt><dd>' + esc(e.co) + '</dd>' : "") + (e.er ? '<dt>Error común</dt><dd>' + esc(e.er) + '</dd>' : "") + '</dl><a class="l" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' + encodeURIComponent((e.tec || e.n) + " técnica correcta") + '">Ver videos de técnica</a>';
 }
 function itemDePlan(id) {
   var p = plan(), r = null;
@@ -366,7 +366,7 @@ function itemDePlan(id) {
 function metricas(e) {
   if (e.u === "seg") return [["reps","Segundos"]];
   if (!e.inc) return [["reps","Repeticiones"]];
-  return e.u ? [["peso","Lastre"],["reps","Repeticiones"]] : [["peso","Peso"],["rm","Máximo estimado"],["kilos","Kilos movidos"]];
+  return e.u ? [["peso","Peso extra"],["reps","Repeticiones"]] : [["peso","Peso"],["rm","Máximo estimado"],["kilos","Kilos en total"]];
 }
 function vEjercicio() {
   var e = M.ej(ui.ej), H = M.historial(sesiones(), e.id, { conDescarga:true }), it = itemDePlan(e.id) || (H[0] ? { ex:e.id, s:H[0].sets.length, min:H[0].min, max:H[0].max, inc:e.inc } : null);
@@ -384,7 +384,7 @@ function vEjercicio() {
 function plano(s) { return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
 function filasEj(accion) {
   var q = plano(ui.txt || "");
-  var r = M.todos().filter(function (e) { return (!ui.grupo || e.g === ui.grupo) && (!q || plano(e.n + " " + D.GRUPOS[e.g]).indexOf(q) >= 0); });
+  var r = M.todos().filter(function (e) { return (!ui.grupo || e.g === ui.grupo) && (!q || plano(e.n + " " + (e.tec || "") + " " + D.GRUPOS[e.g]).indexOf(q) >= 0); });
   return r.length ? '<ul class="lista">' + r.map(function (e) { return '<li><button class="r" data-a="' + accion + '" data-x="' + esc(e.id) + '"><b>' + esc(e.n) + '</b><span></span><small>' + D.GRUPOS[e.g] + ', ' + D.EQUIPOS[e.eq].toLowerCase() + '</small></button></li>'; }).join("") + '</ul>' : '<p class="vac">No hay ninguno con ese nombre. Podés crearlo.</p>';
 }
 function buscador() {
@@ -651,7 +651,7 @@ var A = {
   },
   importar:function () { try { var n = G.importar($("#imp").value); render(); aviso(n ? pl(n, "dato recuperado.", "datos recuperados.") : "No había nada nuevo en esa copia."); } catch (e) { aviso("Ese texto no es una copia de esta app."); } },
   crearEj:function () {
-    abrir("Ejercicio propio", '<div class="cam"><label for="n-n">Nombre<input id="n-n"></label><label for="n-g">Músculo principal<select id="n-g">' + Object.keys(D.GRUPOS).map(function (g) { return '<option value="' + g + '"' + (g === ui.grupo ? " selected" : "") + '>' + D.GRUPOS[g] + '</option>'; }).join("") + '</select></label><label for="n-t">Cómo se mide<select id="n-t"><option value="">Peso y repeticiones</option><option value="lastre">Peso corporal, con lastre opcional</option><option value="seg">Segundos</option></select></label><label for="n-i">Cuánto subís cada vez (kg)<input id="n-i" inputmode="decimal" value="2,5"></label></div>' + boton("guardarEj", "Guardar ejercicio", "b gr"));
+    abrir("Ejercicio propio", '<div class="cam"><label for="n-n">Nombre<input id="n-n"></label><label for="n-g">Músculo principal<select id="n-g">' + Object.keys(D.GRUPOS).map(function (g) { return '<option value="' + g + '"' + (g === ui.grupo ? " selected" : "") + '>' + D.GRUPOS[g] + '</option>'; }).join("") + '</select></label><label for="n-t">Cómo se mide<select id="n-t"><option value="">Peso y repeticiones</option><option value="lastre">Peso corporal, con peso extra opcional</option><option value="seg">Segundos</option></select></label><label for="n-i">Cuánto subís cada vez (kg)<input id="n-i" inputmode="decimal" value="2,5"></label></div>' + boton("guardarEj", "Guardar ejercicio", "b gr"));
   },
   guardarEj:function () {
     var n = $("#n-n").value.trim(), t = $("#n-t").value; if (!n) { $("#n-n").focus(); return; }
@@ -722,7 +722,12 @@ document.addEventListener("change", function (ev) {
 var ancho = innerWidth;
 addEventListener("resize", function () { if (innerWidth !== ancho) { ancho = innerWidth; dibujar(); } });
 
-G.iniciar(alCambiar);
+/* Pasa lo guardado a los nombres nuevos, solo si la persona no lo había renombrado. */
+G.iniciar(alCambiar, function (d) {
+  var n = function (o, k) { if (o && Object.prototype.hasOwnProperty.call(D.ANTES, o[k])) o[k] = D.ANTES[o[k]]; };
+  if (d.tipo === "ses") n(d, "nombre");
+  if (d.tipo === "plan") { n(d, "n"); (d.dias || []).forEach(function (x) { n(x, "n"); }); }
+});
 var ab = enCurso();
 if (ui.v === "sesion" && !G.ver(ui.ses)) ui.v = "hoy";
 if (ab && ui.v === "sesion") ui.ses = ab.id;

@@ -3,7 +3,7 @@
    Borrar deja una marca (`borrado`) para que se borre también en los otros dispositivos. */
 var Guardado = (function () {
 "use strict";
-var CLAVE = "gym-docs", docs = {}, sucios = {}, enVuelo = {}, col = null, listo = false, reloj, alCambiar = function () {};
+var CLAVE = "gym-docs", docs = {}, sucios = {}, enVuelo = {}, col = null, listo = false, reloj, alCambiar = function () {}, arreglar = function () {};
 var estado = "local";
 
 function local() { try { localStorage.setItem(CLAVE, JSON.stringify({ docs:docs, sucios:sucios })); } catch (e) { estado = "error"; } }
@@ -39,7 +39,7 @@ function recibir(snap) {
     var d = s.data(), mio = docs[s.id];
     if (!d || !d.tipo) return;
     if (mio && (mio.act || 0) >= (d.act || 0)) return;
-    docs[s.id] = JSON.parse(JSON.stringify(d));
+    docs[s.id] = JSON.parse(JSON.stringify(d)); arreglar(docs[s.id]);
     delete sucios[s.id];
     cambio = true;
   });
@@ -51,9 +51,10 @@ function recibir(snap) {
   if (cambio) { local(); alCambiar(false); }
 }
 
-function iniciar(fn) {
-  alCambiar = fn;
-  try { var g = JSON.parse(localStorage.getItem(CLAVE) || "null"); if (g && g.docs) { docs = g.docs; sucios = g.sucios || {}; } } catch (e) {}
+/* arreglo: ajusta cada documento al leerlo, sin marcarlo como cambiado */
+function iniciar(fn, arreglo) {
+  alCambiar = fn; if (arreglo) arreglar = arreglo;
+  try { var g = JSON.parse(localStorage.getItem(CLAVE) || "null"); if (g && g.docs) { docs = g.docs; sucios = g.sucios || {}; Object.keys(docs).forEach(function (k) { arreglar(docs[k]); }); } } catch (e) {}
   var c = window.claude;
   if (!c || !c.use) return;
   estado = "conectando";
@@ -84,7 +85,7 @@ return {
     if (g.app !== "mi-rutina" || !Array.isArray(g.docs)) throw new Error("formato");
     g.docs.forEach(function (d) {
       if (!d || !/^[\w-]{1,80}$/.test(d.id) || !d.tipo || (docs[d.id] && docs[d.id].act >= d.act && !docs[d.id].borrado)) return;
-      self.guardar(d); n++;
+      arreglar(d); self.guardar(d); n++;
     });
     return n;
   }

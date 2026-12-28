@@ -149,7 +149,7 @@ function consejo(it, hist, hoy, descarga, vuelta) {
   if (!hist.length) {
     return { tipo:"nuevo", tag:"Primera vez", peso:null, sets:repetir(it.s, function () { return { p:null, r:it.min }; }),
       txt: seg ? "Aguantá " + it.min + " segundos con buena técnica." :
-        !it.inc ? "Hacé " + it.min + " o más por serie y dejá 2 en reserva." :
+        !it.inc ? "Hacé " + it.min + " o más por serie y que te sobren 2." :
         "Buscá un peso con el que llegues a " + it.min + " y te sobren 2 o 3. Ese es tu punto de partida." };
   }
   var u = hist[0], sets = u.sets, W = pesoTrabajo(sets), paso = e.barra ? 2.5 : (it.inc || 2.5), dias = entre(u.fecha, hoy);
@@ -159,7 +159,7 @@ function consejo(it, hist, hoy, descarga, vuelta) {
   };
   var bajar = function (f) { return Math.max(e.barra ? 20 : 0, Math.min(redondear(W * f, paso), Math.max(0, W - paso))); };
 
-  if (descarga) return con("baja", "Descarga", W, it.min, "Semana liviana: mismo peso, la mitad de las series y lejos del fallo.");
+  if (descarga) return con("baja", "Semana liviana", W, it.min, "Mismo peso, la mitad de las series y sin llegar al límite.");
 
   if (vuelta && W > 0) {
     var vu = bajar(0.8);

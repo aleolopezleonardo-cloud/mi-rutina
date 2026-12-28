@@ -1,6 +1,6 @@
 /* Guarda la app entera en el celular y la sirve desde ahí. preparar.js completa VERSION y ARCHIVOS.
    Una versión nueva se baja completa en segundo plano y se usa la próxima vez que se abre. */
-var VERSION = "270e9cce40", ARCHIVOS = ["./","datos.js","motor.js","guardado.js","app.js","instalar.js","app.webmanifest","icono-192.png","icono-512.png","icono-mascara.png","icono-apple.png"];
+var VERSION = "fea7814fd8", ARCHIVOS = ["./","datos.js","motor.js","guardado.js","app.js","instalar.js","app.webmanifest","icono-192.png","icono-512.png","icono-mascara.png","icono-apple.png"];
 var APP = "rutina-" + VERSION, LETRA = "rutina-letra-1";
 
 self.addEventListener("install", function (e) {
